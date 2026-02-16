@@ -1,0 +1,351 @@
+<mvc:View
+    xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    controllerName="ai.review.controller.Wizard"
+    height="100%">
+
+    <Page
+        id="mainPage"
+        title="AI Component Review Form"
+        showHeader="true"
+        enableScrolling="true">
+
+        <VBox class="sapUiMediumMargin formContainer">
+
+            <!-- SECTION 1: Component Identification -->
+            <Panel
+                id="section1Panel"
+                headerText="Section 1: Component Identification"
+                expandable="false"
+                expanded="true"
+                class="sapUiMediumMarginBottom sectionPanel">
+
+                <VBox class="sapUiSmallMargin">
+                    <!-- FOSS Name -->
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="FOSS Component Name" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Enter the official name of the Free and Open Source Software component (e.g., TensorFlow, React, Lodash)" />
+                        </HBox>
+                        <Input
+                            id="fossNameInput"
+                            value="{/fossName}"
+                            placeholder="e.g., TensorFlow, React, Lodash"
+                            liveChange="onFossNameChange"
+                            valueState="{/validation/fossNameState}"
+                            valueStateText="{/validation/fossNameStateText}"
+                            width="100%" />
+                    </VBox>
+
+                    <!-- Version -->
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Version" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Enter semantic version (e.g., 2.15.0, 1.0.0-beta.1)" />
+                        </HBox>
+                        <Input
+                            id="versionInput"
+                            value="{/version}"
+                            placeholder="e.g., 2.15.0"
+                            liveChange="onVersionChange"
+                            valueState="{/validation/versionState}"
+                            valueStateText="{/validation/versionStateText}"
+                            width="100%" />
+                        <Text
+                            text="{/ui/versionSuggestion}"
+                            visible="{= ${/ui/versionSuggestion} !== '' }"
+                            class="suggestionText" />
+                    </VBox>
+
+                    <!-- Repository URL -->
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Repository URL" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Enter the source repository URL (GitHub, GitLab, Bitbucket, or SAP internal)" />
+                        </HBox>
+                        <Input
+                            id="repoUrlInput"
+                            value="{/repoUrl}"
+                            placeholder="https://github.com/organization/repository"
+                            liveChange="onRepoUrlChange"
+                            valueState="{/validation/repoUrlState}"
+                            valueStateText="{/validation/repoUrlStateText}"
+                            width="100%" />
+                    </VBox>
+                </VBox>
+            </Panel>
+
+            <!-- SECTION 2: Business Purpose & AI Relevance -->
+            <Panel
+                id="section2Panel"
+                headerText="Section 2: Business Purpose &amp; AI Relevance"
+                expandable="false"
+                expanded="true"
+                class="sapUiMediumMarginBottom sectionPanel">
+
+                <VBox class="sapUiSmallMargin">
+                    <!-- Business Purpose -->
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Business Purpose" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Describe why this component is needed and how it will be used in your project" />
+                        </HBox>
+                        <TextArea
+                            id="businessPurposeInput"
+                            value="{/businessPurpose}"
+                            placeholder="Describe the business purpose and intended use of this component..."
+                            liveChange="onBusinessPurposeChange"
+                            valueState="{/validation/businessPurposeState}"
+                            valueStateText="{/validation/businessPurposeStateText}"
+                            rows="4"
+                            width="100%"
+                            maxLength="1000"
+                            growing="true"
+                            growingMaxLines="8" />
+                        <Text text="{/ui/charCountDisplay}" class="charCounter" />
+                    </VBox>
+
+                    <!-- Uses AI -->
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Does this component use AI/ML capabilities?" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Select Yes if the component involves machine learning, neural networks, NLP, or other AI technologies" />
+                        </HBox>
+                        <HBox class="radioGroup">
+                            <RadioButtonGroup
+                                id="usesAIGroup"
+                                columns="2"
+                                selectedIndex="{= ${/usesAI} === true ? 0 : (${/usesAI} === false ? 1 : -1) }"
+                                select="onUsesAIChange">
+                                <RadioButton text="Yes" />
+                                <RadioButton text="No" />
+                            </RadioButtonGroup>
+                        </HBox>
+                    </VBox>
+
+                    <!-- AI Warning -->
+                    <MessageStrip
+                        text="You selected 'Yes' for AI capabilities but no AI-related keywords were detected in your business purpose. Please verify your selection or update the description."
+                        type="Warning"
+                        showIcon="true"
+                        visible="{/showAIWarning}"
+                        class="sapUiSmallMarginTop" />
+
+                    <!-- AI Keywords Found -->
+                    <MessageStrip
+                        text="{/aiKeywordsText}"
+                        type="Success"
+                        showIcon="true"
+                        visible="{/showAIKeywords}"
+                        class="sapUiSmallMarginTop" />
+                </VBox>
+            </Panel>
+
+            <!-- SECTION 3: Data Handling & Privacy -->
+            <Panel
+                id="section3Panel"
+                headerText="Section 3: Data Handling &amp; Privacy"
+                expandable="false"
+                expanded="true"
+                class="sapUiMediumMarginBottom sectionPanel">
+
+                <VBox class="sapUiSmallMargin">
+                    <!-- Data Processing -->
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Does this component process any data?" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Select Yes if the component reads, writes, transforms, or transmits any data" />
+                        </HBox>
+                        <HBox class="radioGroup">
+                            <RadioButtonGroup
+                                id="dataProcessingGroup"
+                                columns="2"
+                                selectedIndex="{= ${/data/processing} === 'yes' ? 0 : (${/data/processing} === 'no' ? 1 : -1) }"
+                                select="onDataProcessingChange">
+                                <RadioButton text="Yes" />
+                                <RadioButton text="No" />
+                            </RadioButtonGroup>
+                        </HBox>
+                    </VBox>
+
+                    <!-- Data Movement (conditional) -->
+                    <VBox class="fieldContainer" visible="{/ui/showDataMovement}">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="How is data handled?" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Specify how data moves through or is stored by this component" />
+                        </HBox>
+                        <RadioButtonGroup
+                            id="dataMovementGroup"
+                            columns="1"
+                            selectedIndex="{= ${/data/movement} === 'local' ? 0 : (${/data/movement} === 'cloud_transmit' ? 1 : (${/data/movement} === 'cloud_store' ? 2 : -1)) }"
+                            select="onDataMovementChange"
+                            class="radioGroup">
+                            <RadioButton text="Local processing only (no external transmission)" />
+                            <RadioButton text="Transmits data to cloud/external services" />
+                            <RadioButton text="Stores data in cloud/external systems" />
+                        </RadioButtonGroup>
+                    </VBox>
+
+                    <!-- Sensitive Data Types (conditional) -->
+                    <VBox class="fieldContainer" visible="{/ui/showSensitiveTypes}">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="What types of sensitive data are involved?" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Select all types of sensitive data that this component may handle" />
+                        </HBox>
+                        <VBox class="checkboxGroup">
+                            <CheckBox
+                                text="Personal Identifiable Information (PII)"
+                                selected="{/data/sensitiveTypes/pii}"
+                                select="onSensitiveTypeChange" />
+                            <CheckBox
+                                text="SAP Confidential Data"
+                                selected="{/data/sensitiveTypes/confidential}"
+                                select="onSensitiveTypeChange" />
+                            <CheckBox
+                                text="Customer Data"
+                                selected="{/data/sensitiveTypes/customer}"
+                                select="onSensitiveTypeChange" />
+                            <CheckBox
+                                text="Partner Data"
+                                selected="{/data/sensitiveTypes/partner}"
+                                select="onSensitiveTypeChange" />
+                            <CheckBox
+                                text="None of the above"
+                                selected="{/data/sensitiveTypes/none}"
+                                select="onSensitiveTypeNoneChange" />
+                        </VBox>
+                    </VBox>
+
+                    <!-- Data Details (conditional) -->
+                    <VBox class="fieldContainer" visible="{= ${/data/sensitiveTypes/pii} || ${/data/sensitiveTypes/confidential} || ${/data/sensitiveTypes/customer} || ${/data/sensitiveTypes/partner} }">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Please describe the sensitive data handling" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Provide details about what sensitive data is processed and how it is protected" />
+                        </HBox>
+                        <TextArea
+                            id="dataDetailsInput"
+                            value="{/data/details}"
+                            placeholder="Describe what sensitive data is involved and how it will be handled..."
+                            liveChange="onDataDetailsChange"
+                            valueState="{/validation/dataDetailsState}"
+                            valueStateText="{/validation/dataDetailsStateText}"
+                            rows="3"
+                            width="100%"
+                            maxLength="500" />
+                    </VBox>
+                </VBox>
+            </Panel>
+
+            <!-- SECTION 4: Deployment Environment -->
+            <Panel
+                id="section4Panel"
+                headerText="Section 4: Deployment Environment"
+                expandable="false"
+                expanded="true"
+                class="sapUiMediumMarginBottom sectionPanel">
+
+                <VBox class="sapUiSmallMargin">
+                    <VBox class="fieldContainer">
+                        <HBox alignItems="Center" class="fieldLabelRow">
+                            <Label text="Where will this component be deployed?" required="true" class="fieldLabel" />
+                            <core:Icon
+                                src="sap-icon://hint"
+                                class="infoIcon"
+                                press="onInfoIconPress"
+                                tooltip="Select all deployment targets where this component will run" />
+                        </HBox>
+                        <Text text="Select at least one deployment location:" class="hintText" />
+                        <VBox class="checkboxGroup">
+                            <CheckBox
+                                text="Developer Laptop / Workstation"
+                                selected="{/deployment/laptop}"
+                                select="onDeploymentChange" />
+                            <CheckBox
+                                text="Mobile Device"
+                                selected="{/deployment/mobile}"
+                                select="onDeploymentChange" />
+                            <CheckBox
+                                text="Data Center / Private Cloud"
+                                selected="{/deployment/dataCenter}"
+                                select="onDeploymentChange" />
+                            <CheckBox
+                                text="Production Server / Public Cloud"
+                                selected="{/deployment/prodServer}"
+                                select="onDeploymentChange" />
+                        </VBox>
+
+                        <!-- Validation Message -->
+                        <MessageStrip
+                            text="Please select at least one deployment location"
+                            type="Error"
+                            showIcon="true"
+                            visible="{= ${/deployment/laptop} === false &amp;&amp; ${/deployment/mobile} === false &amp;&amp; ${/deployment/dataCenter} === false &amp;&amp; ${/deployment/prodServer} === false }"
+                            class="sapUiSmallMarginTop" />
+                    </VBox>
+                </VBox>
+            </Panel>
+
+            <!-- Submit Button -->
+            <HBox justifyContent="End" class="sapUiMediumMarginTop">
+                <Button
+                    id="submitButton"
+                    text="Submit for Review"
+                    type="Emphasized"
+                    press="onSubmit"
+                    enabled="{= ${/validation/step1Valid} &amp;&amp; ${/validation/step2Valid} &amp;&amp; ${/validation/step3Valid} &amp;&amp; ${/validation/step4Valid} }"
+                    class="submitButton" />
+            </HBox>
+
+        </VBox>
+
+        <!-- Info Popover -->
+        <dependents>
+            <ResponsivePopover
+                id="infoPopover"
+                title="Information"
+                placement="Auto"
+                showHeader="true">
+                <Text id="infoPopoverText" class="sapUiSmallMargin" />
+            </ResponsivePopover>
+        </dependents>
+
+    </Page>
+
+</mvc:View>

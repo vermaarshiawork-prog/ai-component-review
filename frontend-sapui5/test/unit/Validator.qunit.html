@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>QUnit Tests - AI Component Review Validators</title>
+    
+    <script
+        id="sap-ui-bootstrap"
+        src="https://openui5.hana.ondemand.com/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m"
+        data-sap-ui-resourceroots='{"ai.review": "../webapp/"}'
+        data-sap-ui-async="true">
+    </script>
+    
+    <link rel="stylesheet" href="https://openui5.hana.ondemand.com/resources/sap/ui/thirdparty/qunit-2.css">
+    <script src="https://openui5.hana.ondemand.com/resources/sap/ui/thirdparty/qunit-2.js"></script>
+    <script src="https://openui5.hana.ondemand.com/resources/sap/ui/qunit/qunit-junit.js"></script>
+    
+    <script>
+        sap.ui.require([
+            "ai/review/util/Validator"
+        ], function (Validator) {
+            "use strict";
+
+            QUnit.module("isNonEmpty");
+
+            QUnit.test("returns true for non-empty string", function (assert) {
+                assert.ok(Validator.isNonEmpty("hello"), "Non-empty string is valid");
+                assert.ok(Validator.isNonEmpty("  hello  "), "String with whitespace is valid");
+            });
+
+            QUnit.test("returns false for empty values", function (assert) {
+                assert.notOk(Validator.isNonEmpty(""), "Empty string is invalid");
+                assert.notOk(Validator.isNonEmpty("   "), "Whitespace-only string is invalid");
+                assert.notOk(Validator.isNonEmpty(null), "null is invalid");
+                assert.notOk(Validator.isNonEmpty(undefined), "undefined is invalid");
+            });
+
+            // ==========================================
+            QUnit.module("validateFossName");
+
+            QUnit.test("valid FOSS names", function (assert) {
+                var result = Validator.validateFossName("TensorFlow");
+                assert.ok(result.valid, "TensorFlow is valid");
+                
+                result = Validator.validateFossName("React-Native");
+                assert.ok(result.valid, "React-Native is valid");
+                
+                result = Validator.validateFossName("lodash_utils");
+                assert.ok(result.valid, "lodash_utils is valid");
+                
+                result = Validator.validateFossName("My Component 123");
+                assert.ok(result.valid, "Name with spaces and numbers is valid");
+            });
+
+            QUnit.test("rejects empty names", function (assert) {
+                var result = Validator.validateFossName("");
+                assert.notOk(result.valid, "Empty name is invalid");
+                assert.strictEqual(result.error, "fossNameRequired");
+            });
+
+            QUnit.test("rejects names outside length bounds", function (assert) {
+                var result = Validator.validateFossName("ab");
+                assert.notOk(result.valid, "2-char name is too short");
+                assert.strictEqual(result.error, "fossNameLength");
+                
+                var longName = "a".repeat(81);
+                result = Validator.validateFossName(longName);
+                assert.notOk(result.valid, "81-char name is too long");
+            });
+
+            QUnit.test("rejects invalid characters", function (assert) {
+                var result = Validator.validateFossName("React@2.0");
+                assert.notOk(result.valid, "@ symbol is invalid");
+                assert.strictEqual(result.error, "fossNameInvalid");
+                
+                result = Validator.validateFossName("node.js");
+                assert.notOk(result.valid, "Period is invalid");
+            });
+
+            QUnit.test("rejects generic names", function (assert) {
+                var result = Validator.validateFossName("tool");
+                assert.notOk(result.valid, "'tool' is rejected");
+                assert.strictEqual(result.error, "fossNameGeneric");
+                
+                result = Validator.validateFossName("Package");
+                assert.notOk(result.valid, "'Package' is rejected");
+                
+                result = Validator.validateFossName("SOFTWARE");
+                assert.notOk(result.valid, "'SOFTWARE' is rejected");
+            });
+
+            // ==========================================
+            QUnit.module("validateVersion");
+
+            QUnit.test("valid SemVer versions", function (assert) {
+                assert.ok(Validator.validateVersion("1.0.0").valid, "1.0.0 is valid");
+                assert.ok(Validator.validateVersion("0.1.0").valid, "0.1.0 is valid");
+                assert.ok(Validator.validateVersion("10.20.30").valid, "10.20.30 is valid");
+                assert.ok(Validator.validateVersion("1.0.0-alpha").valid, "Pre-release is valid");
+                assert.ok(Validator.validateVersion("1.0.0-beta.1").valid, "Pre-release with number is valid");
+                assert.ok(Validator.validateVersion("1.0.0+build.123").valid, "Build metadata is valid");
+                assert.ok(Validator.validateVersion("1.0.0-rc.1+build.456").valid, "Full SemVer is valid");
+            });
+
+            QUnit.test("rejects invalid versions", function (assert) {
+                var result = Validator.validateVersion("1");
+                assert.notOk(result.valid, "Single number is invalid");
+                assert.strictEqual(result.suggestion, "1.0.0", "Suggests 1.0.0");
+                
+                result = Validator.validateVersion("1.2");
+                assert.notOk(result.valid, "Two numbers is invalid");
+                assert.strictEqual(result.suggestion, "1.2.0", "Suggests 1.2.0");
+                
+                result = Validator.validateVersion("v1.0.0");
+                assert.notOk(result.valid, "v prefix is invalid");
+                
+                result = Validator.validateVersion("1.0.0.0");
+                assert.notOk(result.valid, "Four parts is invalid");
+            });
+
+            QUnit.test("rejects empty version", function (assert) {
+                var result = Validator.validateVersion("");
+                assert.notOk(result.valid);
+                assert.strictEqual(result.error, "versionRequired");
+            });
+
+            // ==========================================
+            QUnit.module("validateRepoUrl");
+
+            QUnit.test("valid repository URLs", function (assert) {
+                assert.ok(Validator.validateRepoUrl("https://github.com/facebook/react").valid, "GitHub URL is valid");
+                assert.ok(Validator.validateRepoUrl("https://gitlab.com/org/project").valid, "GitLab URL is valid");
+                assert.ok(Validator.validateRepoUrl("https://bitbucket.org/team/repo").valid, "Bitbucket URL is valid");
+                assert.ok(Validator.validateRepoUrl("https://github.com/org/repo/tree/main").valid, "Deep path is valid");
+            });
+
+            QUnit.test("rejects non-HTTPS URLs", function (assert) {
+                var result = Validator.validateRepoUrl("http://github.com/org/repo");
+                assert.notOk(result.valid);
+                assert.strictEqual(result.error, "repoUrlHttps");
+            });
+
+            QUnit.test("rejects unapproved domains", function (assert) {
+                var result = Validator.validateRepoUrl("https://example.com/org/repo");
+                assert.notOk(result.valid);
+                assert.strictEqual(result.error, "repoUrlDomain");
+            });
+
+            QUnit.test("rejects shallow paths", function (assert) {
+                var result = Validator.validateRepoUrl("https://github.com/repo");
+                assert.notOk(result.valid);
+                assert.strictEqual(result.error, "repoUrlPath");
+                
+                result = Validator.validateRepoUrl("https://github.com/");
+                assert.notOk(result.valid);
+            });
+
+            QUnit.test("rejects binary file URLs", function (assert) {
+                var result = Validator.validateRepoUrl("https://github.com/org/repo/file.exe");
+                assert.notOk(result.valid);
+                assert.strictEqual(result.error, "repoUrlBinary");
+                
+                result = Validator.validateRepoUrl("https://github.com/org/repo/archive.zip");
+                assert.notOk(result.valid);
+                
+                result = Validator.validateRepoUrl("https://github.com/org/repo/download.tar.gz");
+                assert.notOk(result.valid);
+            });
+
+            // ==========================================
+            QUnit.module("checkAIKeywords");
+
+            QUnit.test("detects AI keywords", function (assert) {
+                var result = Validator.checkAIKeywords("This uses machine learning for prediction");
+                assert.ok(result.hasKeywords);
+                assert.ok(result.foundKeywords.includes("machine learning"));
+                assert.ok(result.foundKeywords.includes("prediction"));
+            });
+
+            QUnit.test("detects various AI terms", function (assert) {
+                assert.ok(Validator.checkAIKeywords("LLM integration").hasKeywords, "LLM detected");
+                assert.ok(Validator.checkAIKeywords("NLP processing").hasKeywords, "NLP detected");
+                assert.ok(Validator.checkAIKeywords("transformer model").hasKeywords, "transformer detected");
+                assert.ok(Validator.checkAIKeywords("embeddings").hasKeywords, "embeddings detected");
+                assert.ok(Validator.checkAIKeywords("RAG pipeline").hasKeywords, "RAG detected");
+            });
+
+            QUnit.test("returns false for non-AI text", function (assert) {
+                var result = Validator.checkAIKeywords("Simple utility for file management");
+                assert.notOk(result.hasKeywords);
+                assert.strictEqual(result.foundKeywords.length, 0);
+            });
+
+            QUnit.test("case insensitive", function (assert) {
+                assert.ok(Validator.checkAIKeywords("MACHINE LEARNING").hasKeywords);
+                assert.ok(Validator.checkAIKeywords("Machine Learning").hasKeywords);
+            });
+
+            // ==========================================
+            QUnit.module("canProceedStep1");
+
+            QUnit.test("valid step 1 data", function (assert) {
+                var data = {
+                    fossName: "TensorFlow",
+                    version: "2.0.0",
+                    repoUrl: "https://github.com/tensorflow/tensorflow"
+                };
+                assert.ok(Validator.canProceedStep1(data));
+            });
+
+            QUnit.test("invalid step 1 data", function (assert) {
+                assert.notOk(Validator.canProceedStep1({ fossName: "", version: "1.0.0", repoUrl: "https://github.com/org/repo" }));
+                assert.notOk(Validator.canProceedStep1({ fossName: "Valid", version: "bad", repoUrl: "https://github.com/org/repo" }));
+                assert.notOk(Validator.canProceedStep1({ fossName: "Valid", version: "1.0.0", repoUrl: "http://github.com/org/repo" }));
+            });
+
+            // ==========================================
+            QUnit.module("canProceedStep2");
+
+            QUnit.test("valid step 2 - AI with keywords", function (assert) {
+                var data = {
+                    businessPurpose: "This component uses machine learning for predictions",
+                    usesAI: true
+                };
+                assert.ok(Validator.canProceedStep2(data));
+            });
+
+            QUnit.test("invalid step 2 - AI without keywords", function (assert) {
+                var data = {
+                    businessPurpose: "This is a simple utility tool",
+                    usesAI: true
+                };
+                assert.notOk(Validator.canProceedStep2(data));
+            });
+
+            QUnit.test("invalid step 2 - no selection", function (assert) {
+                var data = {
+                    businessPurpose: "Valid description",
+                    usesAI: null
+                };
+                assert.notOk(Validator.canProceedStep2(data));
+            });
+
+            // ==========================================
+            QUnit.module("canProceedStep3");
+
+            QUnit.test("valid step 3 - no data processing", function (assert) {
+                var data = {
+                    data: {
+                        processing: "no",
+                        movement: null,
+                        sensitiveTypes: { pii: false, confidential: false, customer: false, partner: false, none: false },
+                        details: ""
+                    }
+                };
+                assert.ok(Validator.canProceedStep3(data));
+            });
+
+            QUnit.test("valid step 3 - data processing with details", function (assert) {
+                var data = {
+                    data: {
+                        processing: "yes",
+                        movement: "local",
+                        sensitiveTypes: { pii: true, confidential: false, customer: false, partner: false, none: false },
+                        details: "Handles personal data"
+                    }
+                };
+                assert.ok(Validator.canProceedStep3(data));
+            });
+
+            QUnit.test("invalid step 3 - sensitive types without details", function (assert) {
+                var data = {
+                    data: {
+                        processing: "yes",
+                        movement: "local",
+                        sensitiveTypes: { pii: true, confidential: false, customer: false, partner: false, none: false },
+                        details: ""
+                    }
+                };
+                assert.notOk(Validator.canProceedStep3(data));
+            });
+
+            // ==========================================
+            QUnit.module("canProceedStep4");
+
+            QUnit.test("valid step 4 - at least one deployment", function (assert) {
+                assert.ok(Validator.canProceedStep4({ deployment: { laptop: true, mobile: false, dataCenter: false, prodServer: false } }));
+                assert.ok(Validator.canProceedStep4({ deployment: { laptop: true, mobile: true, dataCenter: true, prodServer: true } }));
+            });
+
+            QUnit.test("invalid step 4 - no deployment", function (assert) {
+                var data = {
+                    deployment: { laptop: false, mobile: false, dataCenter: false, prodServer: false }
+                };
+                assert.notOk(Validator.canProceedStep4(data));
+            });
+
+            // ==========================================
+            QUnit.module("canSubmit");
+
+            QUnit.test("all steps valid", function (assert) {
+                var data = {
+                    fossName: "TensorFlow",
+                    version: "2.0.0",
+                    repoUrl: "https://github.com/tensorflow/tensorflow",
+                    businessPurpose: "Machine learning framework for training models",
+                    usesAI: true,
+                    data: {
+                        processing: "no",
+                        movement: null,
+                        sensitiveTypes: { pii: false, confidential: false, customer: false, partner: false, none: false },
+                        details: ""
+                    },
+                    deployment: { laptop: true, mobile: false, dataCenter: false, prodServer: false }
+                };
+                assert.ok(Validator.canSubmit(data));
+            });
+
+            QUnit.start();
+        });
+    </script>
+</head>
+<body>
+    <div id="qunit"></div>
+    <div id="qunit-fixture"></div>
+</body>
+</html>

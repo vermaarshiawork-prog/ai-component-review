@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Component Review Form</title>
+    
+    <script
+        id="sap-ui-bootstrap"
+        src="https://openui5.hana.ondemand.com/resources/sap-ui-core.js"
+        data-sap-ui-theme="sap_horizon"
+        data-sap-ui-libs="sap.m"
+        data-sap-ui-compatVersion="edge"
+        data-sap-ui-async="true"
+        data-sap-ui-onInit="onInit">
+    </script>
+    
+    <script>
+        function onInit() {
+            sap.ui.require([
+                "sap/m/App",
+                "sap/m/Page",
+                "sap/m/Panel",
+                "sap/m/VBox",
+                "sap/m/HBox",
+                "sap/m/Label",
+                "sap/m/Input",
+                "sap/m/TextArea",
+                "sap/m/RadioButton",
+                "sap/m/RadioButtonGroup",
+                "sap/m/CheckBox",
+                "sap/m/Button",
+                "sap/m/MessageStrip",
+                "sap/m/Text",
+                "sap/ui/model/json/JSONModel"
+            ], function(App, Page, Panel, VBox, HBox, Label, Input, TextArea, RadioButton, RadioButtonGroup, CheckBox, Button, MessageStrip, Text, JSONModel) {
+                
+                // Create model
+                var oModel = new JSONModel({
+                    fossName: "",
+                    version: "",
+                    repoUrl: "",
+                    businessPurpose: "",
+                    usesAI: null,
+                    dataProcessing: null
+                });
+                
+                // Create the form content
+                var oPage = new Page({
+                    title: "AI Component Review Form",
+                    enableScrolling: true,
+                    content: [
+                        new VBox({
+                            items: [
+                                // Section 1
+                                new Panel({
+                                    headerText: "Section 1: Component Identification",
+                                    content: [
+                                        new VBox({
+                                            items: [
+                                                new Label({ text: "FOSS Component Name *", design: "Bold" }),
+                                                new Input({ 
+                                                    placeholder: "e.g., TensorFlow, React",
+                                                    value: "{/fossName}",
+                                                    width: "100%"
+                                                }),
+                                                new Label({ text: "Version *", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
+                                                new Input({ 
+                                                    placeholder: "e.g., 2.15.0",
+                                                    value: "{/version}",
+                                                    width: "100%"
+                                                }),
+                                                new Label({ text: "Repository URL *", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
+                                                new Input({ 
+                                                    placeholder: "https://github.com/org/repo",
+                                                    value: "{/repoUrl}",
+                                                    width: "100%"
+                                                })
+                                            ]
+                                        }).addStyleClass("sapUiSmallMargin")
+                                    ]
+                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                
+                                // Section 2
+                                new Panel({
+                                    headerText: "Section 2: Business Purpose & AI Relevance",
+                                    content: [
+                                        new VBox({
+                                            items: [
+                                                new Label({ text: "Business Purpose *", design: "Bold" }),
+                                                new TextArea({ 
+                                                    placeholder: "Describe the business purpose...",
+                                                    value: "{/businessPurpose}",
+                                                    rows: 4,
+                                                    width: "100%"
+                                                }),
+                                                new Label({ text: "Does this component use AI/ML? *", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
+                                                new RadioButtonGroup({
+                                                    columns: 2,
+                                                    buttons: [
+                                                        new RadioButton({ text: "Yes" }),
+                                                        new RadioButton({ text: "No" })
+                                                    ]
+                                                })
+                                            ]
+                                        }).addStyleClass("sapUiSmallMargin")
+                                    ]
+                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                
+                                // Section 3
+                                new Panel({
+                                    headerText: "Section 3: Data Handling & Privacy",
+                                    content: [
+                                        new VBox({
+                                            items: [
+                                                new Label({ text: "Does this component process data? *", design: "Bold" }),
+                                                new RadioButtonGroup({
+                                                    columns: 2,
+                                                    buttons: [
+                                                        new RadioButton({ text: "Yes" }),
+                                                        new RadioButton({ text: "No" })
+                                                    ]
+                                                }),
+                                                new Label({ text: "Sensitive Data Types (if applicable)", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
+                                                new VBox({
+                                                    items: [
+                                                        new CheckBox({ text: "Personal Identifiable Information (PII)" }),
+                                                        new CheckBox({ text: "SAP Confidential Data" }),
+                                                        new CheckBox({ text: "Customer Data" }),
+                                                        new CheckBox({ text: "Partner Data" }),
+                                                        new CheckBox({ text: "None of the above" })
+                                                    ]
+                                                })
+                                            ]
+                                        }).addStyleClass("sapUiSmallMargin")
+                                    ]
+                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                
+                                // Section 4
+                                new Panel({
+                                    headerText: "Section 4: Deployment Environment",
+                                    content: [
+                                        new VBox({
+                                            items: [
+                                                new Label({ text: "Where will this be deployed? *", design: "Bold" }),
+                                                new Text({ text: "Select at least one:" }).addStyleClass("sapUiTinyMarginBottom"),
+                                                new VBox({
+                                                    items: [
+                                                        new CheckBox({ text: "Developer Laptop / Workstation" }),
+                                                        new CheckBox({ text: "Mobile Device" }),
+                                                        new CheckBox({ text: "Data Center / Private Cloud" }),
+                                                        new CheckBox({ text: "Production Server / Public Cloud" })
+                                                    ]
+                                                })
+                                            ]
+                                        }).addStyleClass("sapUiSmallMargin")
+                                    ]
+                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                
+                                // Submit Button
+                                new HBox({
+                                    justifyContent: "End",
+                                    items: [
+                                        new Button({
+                                            text: "Submit for Review",
+                                            type: "Emphasized",
+                                            press: function() {
+                                                sap.m.MessageToast.show("Form submitted!");
+                                            }
+                                        })
+                                    ]
+                                }).addStyleClass("sapUiMediumMarginTop")
+                            ]
+                        }).addStyleClass("sapUiMediumMargin")
+                    ]
+                });
+                
+                var oApp = new App({
+                    pages: [oPage]
+                });
+                
+                oApp.setModel(oModel);
+                oApp.placeAt("content");
+            });
+        }
+    </script>
+    
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #content {
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="sapUiBody" id="content">
+</body>
+</html>

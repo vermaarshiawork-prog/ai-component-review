@@ -1,0 +1,248 @@
+/* AI Component Review Form - Clean Styles */
+
+/* ==========================================
+   MAIN CONTAINER
+   ========================================== */
+
+.formContainer {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+/* ==========================================
+   SECTION PANELS
+   ========================================== */
+
+.sectionPanel {
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.sectionPanel .sapMPanelHdr {
+    background-color: #0a6ed1;
+    color: #ffffff;
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 1rem 1.25rem;
+    border-radius: 8px 8px 0 0;
+}
+
+.sectionPanel .sapMPanelContent {
+    padding: 1rem;
+}
+
+/* ==========================================
+   FORM FIELDS
+   ========================================== */
+
+.fieldContainer {
+    margin-bottom: 1.5rem;
+}
+
+.fieldContainer:last-child {
+    margin-bottom: 0;
+}
+
+.fieldLabelRow {
+    margin-bottom: 0.5rem;
+}
+
+.fieldLabel {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #32363a;
+}
+
+/* Required asterisk */
+.sapMLabelRequired::after {
+    content: " *";
+    color: #bb0000;
+}
+
+/* ==========================================
+   INPUT FIELDS - LARGER AND CLEARER
+   ========================================== */
+
+.sectionPanel .sapMInput {
+    height: 44px;
+}
+
+.sectionPanel .sapMInputBaseInner {
+    height: 44px;
+    font-size: 1rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.sectionPanel .sapMTextArea {
+    min-height: 100px;
+}
+
+.sectionPanel .sapMTextAreaInner {
+    font-size: 1rem;
+    padding: 0.75rem;
+    line-height: 1.5;
+}
+
+/* ==========================================
+   INFO ICONS
+   ========================================== */
+
+.infoIcon {
+    margin-left: 0.5rem;
+    color: #0a6ed1;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.infoIcon:hover {
+    color: #0854a0;
+}
+
+/* ==========================================
+   RADIO BUTTONS & CHECKBOXES
+   ========================================== */
+
+.radioGroup {
+    padding: 0.5rem 0;
+}
+
+.radioGroup .sapMRb {
+    margin-right: 2rem;
+    font-size: 1rem;
+}
+
+.radioGroup .sapMRbBLabel {
+    font-size: 1rem;
+    padding-left: 0.5rem;
+}
+
+.checkboxGroup {
+    padding: 0.5rem 0;
+}
+
+.checkboxGroup .sapMCb {
+    margin-bottom: 0.75rem;
+    display: block;
+}
+
+.checkboxGroup .sapMCbLabel {
+    font-size: 1rem;
+    padding-left: 0.5rem;
+}
+
+/* Larger checkbox/radio touch targets */
+.sapMCbBg,
+.sapMRbB {
+    width: 20px;
+    height: 20px;
+}
+
+/* ==========================================
+   HELPER TEXTS
+   ========================================== */
+
+.suggestionText {
+    color: #0a6ed1;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    font-style: italic;
+}
+
+.charCounter {
+    color: #6a6d70;
+    font-size: 0.85rem;
+    text-align: right;
+    margin-top: 0.25rem;
+}
+
+.hintText {
+    color: #6a6d70;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+/* ==========================================
+   MESSAGE STRIPS
+   ========================================== */
+
+.sapMMessageStrip {
+    margin-top: 0.75rem;
+    border-radius: 4px;
+}
+
+/* ==========================================
+   SUBMIT BUTTON
+   ========================================== */
+
+.submitButton {
+    min-width: 180px;
+    height: 44px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 600px) {
+    .formContainer {
+        padding: 0.5rem;
+        margin: 0;
+    }
+    
+    .sectionPanel .sapMPanelHdr {
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+    }
+    
+    .fieldLabel {
+        font-size: 0.9rem;
+    }
+    
+    .radioGroup .sapMRb {
+        margin-right: 1rem;
+    }
+    
+    .submitButton {
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   FOCUS STATES (Accessibility)
+   ========================================== */
+
+.sapMInput:focus-within,
+.sapMTextArea:focus-within {
+    outline: 2px solid #0a6ed1;
+    outline-offset: 1px;
+    border-radius: 4px;
+}
+
+.sapMRb:focus .sapMRbB,
+.sapMCb:focus .sapMCbBg {
+    outline: 2px solid #0a6ed1;
+    outline-offset: 2px;
+}
+
+/* ==========================================
+   VALIDATION STATES
+   ========================================== */
+
+.sapMInputBaseError .sapMInputBaseInner {
+    border-color: #bb0000;
+    border-width: 2px;
+}
+
+.sapMInputBaseWarning .sapMInputBaseInner {
+    border-color: #e9730c;
+    border-width: 2px;
+}
+
+.sapMInputBaseSuccess .sapMInputBaseInner {
+    border-color: #107e3e;
+    border-width: 2px;
+}
