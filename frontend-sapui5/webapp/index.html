@@ -16,6 +16,135 @@
     </script>
     
     <script>
+        // ============================================
+        // VALIDATION FUNCTIONS
+        // ============================================
+        
+        var AI_KEYWORDS = [
+            "model", "ml", "machine learning", "training", "inference", 
+            "llm", "nlp", "natural language", "computer vision", "classification",
+            "prediction", "neural", "deep learning", "ai", "artificial intelligence",
+            "transformer", "embedding", "vector", "rag", "chatbot", "gpt", "bert",
+            "fine-tuning", "reinforcement", "generative", "token", "prompt"
+        ];
+        
+        function validateVersion(value) {
+            if (!value || value.trim() === "") {
+                return { valid: false, error: "Version is required" };
+            }
+            var trimmed = value.trim();
+            if (/[a-zA-Z]/.test(trimmed)) {
+                return { valid: false, error: "Version cannot contain letters. Use format: X.Y.Z (e.g., 1.2.0)" };
+            }
+            if (/[^0-9.]/.test(trimmed)) {
+                return { valid: false, error: "Version can only contain numbers and dots. Use format: X.Y.Z" };
+            }
+            if (!/^[0-9]/.test(trimmed)) {
+                return { valid: false, error: "Version must start with a major version number" };
+            }
+            var versionRegex = /^[0-9]+(\.[0-9]+){0,2}$/;
+            if (!versionRegex.test(trimmed)) {
+                return { valid: false, error: "Invalid version format. Use: X.Y.Z (e.g., 1.2.0) or X.Y (e.g., 1.2)" };
+            }
+            return { valid: true, error: null };
+        }
+        
+        function validateFossName(value) {
+            if (!value || value.trim() === "") {
+                return { valid: false, error: "FOSS name is required" };
+            }
+            var trimmed = value.trim();
+            var nameRegex = /^[a-zA-Z0-9\s\-_]+$/;
+            if (!nameRegex.test(trimmed)) {
+                return { valid: false, error: "FOSS name can only contain letters, numbers, spaces, hyphens, and underscores" };
+            }
+            if (trimmed.length < 2) {
+                return { valid: false, error: "FOSS name must be at least 2 characters" };
+            }
+            return { valid: true, error: null };
+        }
+        
+        function validateBusinessPurpose(value) {
+            if (!value || value.trim() === "") {
+                return { valid: false, error: "Business purpose is required", isAIRelated: false };
+            }
+            var trimmed = value.trim();
+            if (trimmed.length < 20) {
+                return { valid: false, error: "Please provide a more detailed description (at least 20 characters)", isAIRelated: false };
+            }
+            var lowerText = trimmed.toLowerCase();
+            var foundKeywords = [];
+            for (var i = 0; i < AI_KEYWORDS.length; i++) {
+                if (lowerText.indexOf(AI_KEYWORDS[i]) !== -1) {
+                    foundKeywords.push(AI_KEYWORDS[i]);
+                }
+            }
+            return { 
+                valid: true, 
+                error: null, 
+                isAIRelated: foundKeywords.length > 0,
+                foundKeywords: foundKeywords
+            };
+        }
+        
+        function validateRepoUrl(value, fossName) {
+            if (!value || value.trim() === "") {
+                return { valid: false, error: "Repository URL is required", mismatch: false };
+            }
+            var trimmed = value.trim();
+            var urlRegex = /^https?:\/\/(github\.com|gitlab\.com|bitbucket\.org|github\.wdf\.sap\.corp)\/.+/i;
+            if (!urlRegex.test(trimmed)) {
+                return { valid: false, error: "Please enter a valid repository URL (GitHub, GitLab, Bitbucket, or SAP internal)", mismatch: false };
+            }
+            
+            // Check if FOSS name matches the repository URL
+            if (fossName && fossName.trim().length >= 2) {
+                var fossNameLower = fossName.trim().toLowerCase();
+                var urlLower = trimmed.toLowerCase();
+                
+                // Extract repo name from URL (last part of path, without .git)
+                var urlParts = trimmed.replace(/\.git$/, "").split("/");
+                var repoName = urlParts[urlParts.length - 1].toLowerCase();
+                var orgName = urlParts.length > 1 ? urlParts[urlParts.length - 2].toLowerCase() : "";
+                
+                // Normalize names for comparison (remove common separators)
+                var normalizedFossName = fossNameLower.replace(/[-_\s]/g, "");
+                var normalizedRepoName = repoName.replace(/[-_\s]/g, "");
+                var normalizedOrgName = orgName.replace(/[-_\s]/g, "");
+                
+                console.log("URL Validation Debug:", {
+                    fossName: fossName,
+                    repoName: repoName,
+                    normalizedFossName: normalizedFossName,
+                    normalizedRepoName: normalizedRepoName
+                });
+                
+                // Check if FOSS name appears in repo name, org name, or full URL
+                var nameInRepo = normalizedRepoName.indexOf(normalizedFossName) !== -1;
+                var nameInOrg = normalizedOrgName.indexOf(normalizedFossName) !== -1;
+                var repoInName = normalizedFossName.indexOf(normalizedRepoName) !== -1;
+                var nameInUrl = urlLower.indexOf(fossNameLower) !== -1;
+                
+                console.log("Match results:", { nameInRepo: nameInRepo, nameInOrg: nameInOrg, repoInName: repoInName, nameInUrl: nameInUrl });
+                
+                if (!nameInRepo && !nameInOrg && !repoInName && !nameInUrl) {
+                    console.log("MISMATCH DETECTED!");
+                    return { 
+                        valid: true, 
+                        error: null, 
+                        mismatch: true, 
+                        warning: "The repository URL '" + repoName + "' does not appear to match the FOSS component name '" + fossName + "'. Please verify this is the correct repository."
+                    };
+                }
+            }
+            
+            return { valid: true, error: null, mismatch: false };
+        }
+        
+        // ============================================
+        // MAIN APPLICATION
+        // ============================================
+        
         function onInit() {
             sap.ui.require([
                 "sap/m/App",
@@ -27,151 +156,526 @@
                 "sap/m/Input",
                 "sap/m/TextArea",
                 "sap/m/RadioButton",
-                "sap/m/RadioButtonGroup",
                 "sap/m/CheckBox",
                 "sap/m/Button",
                 "sap/m/MessageStrip",
                 "sap/m/Text",
+                "sap/m/MessageBox",
+                "sap/m/MessageToast",
+                "sap/ui/core/Icon",
                 "sap/ui/model/json/JSONModel"
-            ], function(App, Page, Panel, VBox, HBox, Label, Input, TextArea, RadioButton, RadioButtonGroup, CheckBox, Button, MessageStrip, Text, JSONModel) {
+            ], function(App, Page, Panel, VBox, HBox, Label, Input, TextArea, RadioButton, CheckBox, Button, MessageStrip, Text, MessageBox, MessageToast, Icon, JSONModel) {
                 
-                // Create model
                 var oModel = new JSONModel({
                     fossName: "",
                     version: "",
                     repoUrl: "",
                     businessPurpose: "",
-                    usesAI: null,
-                    dataProcessing: null
+                    charCount: 0,
+                    dataProcessing: null,
+                    dataExplanation: "",
+                    sensitiveTypes: {
+                        personal: false,
+                        confidential: false,
+                        internal: false,
+                        customer: false,
+                        partner: false,
+                        others: false,
+                        othersText: ""
+                    },
+                    deployment: {
+                        laptop: false,
+                        mobile: false,
+                        dataCenter: false,
+                        prodServer: false
+                    },
+                    validation: {
+                        fossNameError: "",
+                        versionError: "",
+                        repoUrlError: "",
+                        businessPurposeError: "",
+                        isAIRelated: null,
+                        aiKeywordsFound: [],
+                        showNotAIWarning: false,
+                        canSubmit: false
+                    }
                 });
                 
-                // Create the form content
+                // Helper: Create label with info icon (pure SAPUI5)
+                function createLabelWithInfo(labelText, tooltipText, required) {
+                    // Create icon with simple string tooltip
+                    var oIcon = new Icon({
+                        src: "sap-icon://hint",
+                        size: "0.85rem",
+                        color: "#0a6ed1",
+                        tooltip: tooltipText
+                    }).addStyleClass("sapUiTinyMarginBegin infoIcon");
+                    
+                    return new HBox({
+                        alignItems: "Center",
+                        items: [
+                            new Label({ 
+                                text: labelText + (required ? " *" : ""), 
+                                design: "Bold" 
+                            }),
+                            oIcon
+                        ]
+                    }).addStyleClass("labelWithInfo");
+                }
+                
+                // ============================================
+                // CREATE FORM FIELDS
+                // ============================================
+                
+                // Mismatch warning for URL validation
+                var oUrlMismatchWarning = new MessageStrip({
+                    text: "",
+                    type: "Warning",
+                    showIcon: true,
+                    visible: false
+                }).addStyleClass("sapUiSmallMarginTop");
+                
+                var oFossNameInput = new Input({
+                    placeholder: "e.g., TensorFlow, React, Lodash",
+                    value: "{/fossName}",
+                    width: "100%",
+                    liveChange: function(oEvent) {
+                        var sValue = oEvent.getParameter("value");
+                        var result = validateFossName(sValue);
+                        oModel.setProperty("/validation/fossNameError", result.error || "");
+                        this.setValueState(result.valid ? "None" : "Error");
+                        this.setValueStateText(result.error || "");
+                        
+                        // Re-validate URL when FOSS name changes
+                        var repoUrl = oModel.getProperty("/repoUrl");
+                        if (repoUrl) {
+                            var urlResult = validateRepoUrl(repoUrl, sValue);
+                            if (urlResult.mismatch) {
+                                oUrlMismatchWarning.setText(urlResult.warning);
+                                oUrlMismatchWarning.setVisible(true);
+                            } else {
+                                oUrlMismatchWarning.setVisible(false);
+                            }
+                        }
+                        
+                        checkCanSubmit();
+                    }
+                });
+                
+                var oVersionInput = new Input({
+                    placeholder: "e.g., 1.2.0 or 2.15",
+                    value: "{/version}",
+                    width: "100%",
+                    liveChange: function(oEvent) {
+                        var sValue = oEvent.getParameter("value");
+                        var result = validateVersion(sValue);
+                        oModel.setProperty("/validation/versionError", result.error || "");
+                        this.setValueState(result.valid ? "None" : "Error");
+                        this.setValueStateText(result.error || "");
+                        checkCanSubmit();
+                    }
+                });
+                
+                var oRepoUrlInput = new Input({
+                    placeholder: "https://github.com/organization/repository",
+                    value: "{/repoUrl}",
+                    width: "100%",
+                    liveChange: function(oEvent) {
+                        var sValue = oEvent.getParameter("value");
+                        var fossName = oModel.getProperty("/fossName");
+                        var result = validateRepoUrl(sValue, fossName);
+                        oModel.setProperty("/validation/repoUrlError", result.error || "");
+                        this.setValueState(result.valid ? "None" : "Error");
+                        this.setValueStateText(result.error || "");
+                        
+                        // Show mismatch warning if applicable
+                        console.log("URL liveChange - result:", result);
+                        if (result.mismatch === true) {
+                            console.log("Setting warning visible with text:", result.warning);
+                            oUrlMismatchWarning.setText(result.warning);
+                            oUrlMismatchWarning.setVisible(true);
+                        } else {
+                            oUrlMismatchWarning.setVisible(false);
+                        }
+                        
+                        checkCanSubmit();
+                    }
+                });
+                
+                var oCharCountText = new Text({ text: "0 / 1000 characters" }).addStyleClass("charCounter");
+                
+                var oAIWarningStrip = new MessageStrip({
+                    text: "Your purpose does not appear to involve AI usage. Please submit a non-AI request instead.",
+                    type: "Error",
+                    showIcon: true,
+                    visible: false
+                }).addStyleClass("sapUiSmallMarginTop");
+                
+                var oAIDetectedStrip = new MessageStrip({
+                    text: "AI-related keywords detected",
+                    type: "Success",
+                    showIcon: true,
+                    visible: false
+                }).addStyleClass("sapUiSmallMarginTop");
+                
+                var oBusinessPurposeInput = new TextArea({
+                    placeholder: "Describe the purpose of using this FOSS component...",
+                    value: "{/businessPurpose}",
+                    rows: 5,
+                    width: "100%",
+                    maxLength: 1000,
+                    growing: true,
+                    growingMaxLines: 10,
+                    liveChange: function(oEvent) {
+                        var sValue = oEvent.getParameter("value");
+                        var charCount = sValue.length;
+                        oModel.setProperty("/charCount", charCount);
+                        oCharCountText.setText(charCount + " / 1000 characters");
+                        
+                        var result = validateBusinessPurpose(sValue);
+                        oModel.setProperty("/validation/businessPurposeError", result.error || "");
+                        oModel.setProperty("/validation/isAIRelated", result.isAIRelated);
+                        oModel.setProperty("/validation/aiKeywordsFound", result.foundKeywords || []);
+                        
+                        this.setValueState(result.valid ? "None" : "Error");
+                        this.setValueStateText(result.error || "");
+                        
+                        if (result.valid && !result.isAIRelated && sValue.length >= 20) {
+                            oAIWarningStrip.setVisible(true);
+                            oAIDetectedStrip.setVisible(false);
+                            oModel.setProperty("/validation/showNotAIWarning", true);
+                        } else if (result.isAIRelated) {
+                            oAIWarningStrip.setVisible(false);
+                            oAIDetectedStrip.setText("AI-related keywords detected: " + result.foundKeywords.join(", "));
+                            oAIDetectedStrip.setVisible(true);
+                            oModel.setProperty("/validation/showNotAIWarning", false);
+                        } else {
+                            oAIWarningStrip.setVisible(false);
+                            oAIDetectedStrip.setVisible(false);
+                            oModel.setProperty("/validation/showNotAIWarning", false);
+                        }
+                        
+                        checkCanSubmit();
+                    }
+                });
+                
+                // --- Data Processing Fields ---
+                var oOthersTextInput = new TextArea({
+                    placeholder: "Please specify other data types...",
+                    value: "{/sensitiveTypes/othersText}",
+                    rows: 2,
+                    width: "100%",
+                    visible: false,
+                    liveChange: function() { checkCanSubmit(); }
+                }).addStyleClass("sapUiSmallMarginTop");
+                
+                var oOthersCheckbox = new CheckBox({ 
+                    text: "Others", 
+                    selected: "{/sensitiveTypes/others}",
+                    select: function(oEvent) { 
+                        oOthersTextInput.setVisible(oEvent.getParameter("selected"));
+                        if (!oEvent.getParameter("selected")) {
+                            oModel.setProperty("/sensitiveTypes/othersText", "");
+                        }
+                        checkCanSubmit(); 
+                    }
+                });
+                
+                var oDataExplanationTextArea = new TextArea({
+                    placeholder: "Describe what data is processed and how...",
+                    value: "{/dataExplanation}",
+                    rows: 3,
+                    width: "100%",
+                    liveChange: function() { checkCanSubmit(); }
+                });
+                
+                var oDataExplanationBox = new VBox({
+                    visible: false,
+                    items: [
+                        createLabelWithInfo("Data Processing Details", "Please explain the types of data processed.", true),
+                        oDataExplanationTextArea
+                    ]
+                }).addStyleClass("sapUiMediumMarginTop");
+                
+                var oSensitiveTypesBox = new VBox({
+                    visible: false,
+                    items: [
+                        createLabelWithInfo("Sensitive Data Types", "Select the types of sensitive data involved.", true),
+                        new VBox({
+                            items: [
+                                new CheckBox({ 
+                                    text: "Personal data (PII)", 
+                                    selected: "{/sensitiveTypes/personal}",
+                                    select: function() { checkCanSubmit(); }
+                                }),
+                                new CheckBox({ 
+                                    text: "Confidential data", 
+                                    selected: "{/sensitiveTypes/confidential}",
+                                    select: function() { checkCanSubmit(); }
+                                }),
+                                new CheckBox({ 
+                                    text: "Internal data", 
+                                    selected: "{/sensitiveTypes/internal}",
+                                    select: function() { checkCanSubmit(); }
+                                }),
+                                new CheckBox({ 
+                                    text: "Customer data", 
+                                    selected: "{/sensitiveTypes/customer}",
+                                    select: function() { checkCanSubmit(); }
+                                }),
+                                new CheckBox({ 
+                                    text: "Partner-related data", 
+                                    selected: "{/sensitiveTypes/partner}",
+                                    select: function() { checkCanSubmit(); }
+                                }),
+                                oOthersCheckbox,
+                                oOthersTextInput
+                            ]
+                        }).addStyleClass("sapUiSmallMarginTop"),
+                        oDataExplanationBox
+                    ]
+                }).addStyleClass("sapUiMediumMarginTop");
+                
+                // Individual radio buttons (no pre-selection)
+                var oRadioYes = new RadioButton({ 
+                    text: "Yes, it has data processing features",
+                    groupName: "dataProcessing",
+                    select: function(oEvent) {
+                        if (oEvent.getParameter("selected")) {
+                            oModel.setProperty("/dataProcessing", "yes");
+                            oSensitiveTypesBox.setVisible(true);
+                            oDataExplanationBox.setVisible(true);
+                            checkCanSubmit();
+                        }
+                    }
+                });
+                
+                var oRadioNo = new RadioButton({ 
+                    text: "No data processing",
+                    groupName: "dataProcessing",
+                    select: function(oEvent) {
+                        if (oEvent.getParameter("selected")) {
+                            oModel.setProperty("/dataProcessing", "no");
+                            oSensitiveTypesBox.setVisible(false);
+                            oDataExplanationBox.setVisible(false);
+                            // Clear sensitive data
+                            oModel.setProperty("/sensitiveTypes/personal", false);
+                            oModel.setProperty("/sensitiveTypes/confidential", false);
+                            oModel.setProperty("/sensitiveTypes/internal", false);
+                            oModel.setProperty("/sensitiveTypes/customer", false);
+                            oModel.setProperty("/sensitiveTypes/partner", false);
+                            oModel.setProperty("/sensitiveTypes/others", false);
+                            oModel.setProperty("/sensitiveTypes/othersText", "");
+                            oModel.setProperty("/dataExplanation", "");
+                            oOthersTextInput.setVisible(false);
+                            checkCanSubmit();
+                        }
+                    }
+                });
+                
+                // --- Deployment Checkboxes ---
+                var oDeployLaptop = new CheckBox({ 
+                    text: "Developer Laptop / Workstation", 
+                    selected: "{/deployment/laptop}",
+                    select: function() { checkCanSubmit(); }
+                });
+                var oDeployMobile = new CheckBox({ 
+                    text: "Mobile Device", 
+                    selected: "{/deployment/mobile}",
+                    select: function() { checkCanSubmit(); }
+                });
+                var oDeployDataCenter = new CheckBox({ 
+                    text: "Data Center / Private Cloud", 
+                    selected: "{/deployment/dataCenter}",
+                    select: function() { checkCanSubmit(); }
+                });
+                var oDeployProdServer = new CheckBox({ 
+                    text: "Production Server / Public Cloud", 
+                    selected: "{/deployment/prodServer}",
+                    select: function() { checkCanSubmit(); }
+                });
+                
+                var oDeploymentError = new MessageStrip({
+                    text: "Please select at least one deployment location",
+                    type: "Error",
+                    showIcon: true,
+                    visible: false
+                }).addStyleClass("sapUiSmallMarginTop");
+                
+                var oSubmitButton = new Button({
+                    text: "Submit for Review",
+                    type: "Emphasized",
+                    enabled: false,
+                    press: function() {
+                        var data = oModel.getData();
+                        
+                        if (data.validation.showNotAIWarning) {
+                            MessageBox.error("Your purpose does not appear to involve AI usage. Please submit a non-AI request instead.");
+                            return;
+                        }
+                        
+                        var payload = {
+                            fossName: data.fossName,
+                            version: data.version,
+                            repoUrl: data.repoUrl,
+                            businessPurpose: data.businessPurpose,
+                            aiKeywordsDetected: data.validation.aiKeywordsFound,
+                            dataProcessing: data.dataProcessing,
+                            dataExplanation: data.dataExplanation,
+                            sensitiveTypes: data.sensitiveTypes,
+                            deployment: data.deployment
+                        };
+                        
+                        console.log("Submission payload:", payload);
+                        MessageToast.show("Form submitted successfully!");
+                    }
+                });
+                
+                // ============================================
+                // VALIDATION CHECK FUNCTION
+                // ============================================
+                
+                function checkCanSubmit() {
+                    var data = oModel.getData();
+                    var canSubmit = true;
+                    
+                    if (!validateFossName(data.fossName).valid) canSubmit = false;
+                    if (!validateVersion(data.version).valid) canSubmit = false;
+                    if (!validateRepoUrl(data.repoUrl, data.fossName).valid) canSubmit = false;
+                    
+                    var bpResult = validateBusinessPurpose(data.businessPurpose);
+                    if (!bpResult.valid) canSubmit = false;
+                    if (!bpResult.isAIRelated) canSubmit = false;
+                    
+                    if (data.dataProcessing === null) canSubmit = false;
+                    
+                    if (data.dataProcessing === "yes") {
+                        if (!data.dataExplanation || data.dataExplanation.trim().length < 10) {
+                            canSubmit = false;
+                        }
+                        
+                        var hasType = data.sensitiveTypes.personal || 
+                                      data.sensitiveTypes.confidential || 
+                                      data.sensitiveTypes.internal || 
+                                      data.sensitiveTypes.customer || 
+                                      data.sensitiveTypes.partner || 
+                                      data.sensitiveTypes.others;
+                        if (!hasType) canSubmit = false;
+                        
+                        if (data.sensitiveTypes.others && (!data.sensitiveTypes.othersText || data.sensitiveTypes.othersText.trim() === "")) {
+                            canSubmit = false;
+                        }
+                    }
+                    
+                    var hasDeployment = data.deployment.laptop || 
+                                        data.deployment.mobile || 
+                                        data.deployment.dataCenter || 
+                                        data.deployment.prodServer;
+                    if (!hasDeployment) {
+                        canSubmit = false;
+                        oDeploymentError.setVisible(true);
+                    } else {
+                        oDeploymentError.setVisible(false);
+                    }
+                    
+                    oModel.setProperty("/validation/canSubmit", canSubmit);
+                    oSubmitButton.setEnabled(canSubmit);
+                }
+                
+                // ============================================
+                // BUILD PAGE WITH SECTION PANELS
+                // ============================================
+                
                 var oPage = new Page({
                     title: "AI Component Review Form",
                     enableScrolling: true,
                     content: [
                         new VBox({
                             items: [
-                                // Section 1
+                                // Section 1: Component Identification
                                 new Panel({
-                                    headerText: "Section 1: Component Identification",
+                                    headerText: "Component Identification",
+                                    expandable: false,
                                     content: [
                                         new VBox({
                                             items: [
-                                                new Label({ text: "FOSS Component Name *", design: "Bold" }),
-                                                new Input({ 
-                                                    placeholder: "e.g., TensorFlow, React",
-                                                    value: "{/fossName}",
-                                                    width: "100%"
-                                                }),
-                                                new Label({ text: "Version *", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
-                                                new Input({ 
-                                                    placeholder: "e.g., 2.15.0",
-                                                    value: "{/version}",
-                                                    width: "100%"
-                                                }),
-                                                new Label({ text: "Repository URL *", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
-                                                new Input({ 
-                                                    placeholder: "https://github.com/org/repo",
-                                                    value: "{/repoUrl}",
-                                                    width: "100%"
-                                                })
+                                                createLabelWithInfo("FOSS Component Name", "Enter the exact Free and Open Source Software name.", true),
+                                                oFossNameInput,
+                                                
+                                                createLabelWithInfo("Version", "Enter the version number (e.g., 1.2.0, 2.15).", true),
+                                                oVersionInput,
+                                                
+                                                createLabelWithInfo("Repository URL", "Enter the GitHub URL.", true),
+                                                oRepoUrlInput,
+                                                oUrlMismatchWarning
                                             ]
                                         }).addStyleClass("sapUiSmallMargin")
                                     ]
-                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                }).addStyleClass("sapUiMediumMarginBottom sectionPanel"),
                                 
-                                // Section 2
+                                // Section 2: Business Purpose
                                 new Panel({
-                                    headerText: "Section 2: Business Purpose & AI Relevance",
+                                    headerText: "Business Purpose & AI Relevance",
+                                    expandable: false,
                                     content: [
                                         new VBox({
                                             items: [
-                                                new Label({ text: "Business Purpose *", design: "Bold" }),
-                                                new TextArea({ 
-                                                    placeholder: "Describe the business purpose...",
-                                                    value: "{/businessPurpose}",
-                                                    rows: 4,
-                                                    width: "100%"
-                                                }),
-                                                new Label({ text: "Does this component use AI/ML? *", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
-                                                new RadioButtonGroup({
-                                                    columns: 2,
-                                                    buttons: [
-                                                        new RadioButton({ text: "Yes" }),
-                                                        new RadioButton({ text: "No" })
-                                                    ]
-                                                })
+                                                createLabelWithInfo("Business Purpose", "Describe the purpose of using this FOSS component.", true),
+                                                oBusinessPurposeInput,
+                                                oCharCountText,
+                                                oAIDetectedStrip,
+                                                oAIWarningStrip
                                             ]
                                         }).addStyleClass("sapUiSmallMargin")
                                     ]
-                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                }).addStyleClass("sapUiMediumMarginBottom sectionPanel"),
                                 
-                                // Section 3
+                                // Section 3: Data Handling
                                 new Panel({
-                                    headerText: "Section 3: Data Handling & Privacy",
+                                    headerText: "Data Handling & Privacy",
+                                    expandable: false,
                                     content: [
                                         new VBox({
                                             items: [
-                                                new Label({ text: "Does this component process data? *", design: "Bold" }),
-                                                new RadioButtonGroup({
-                                                    columns: 2,
-                                                    buttons: [
-                                                        new RadioButton({ text: "Yes" }),
-                                                        new RadioButton({ text: "No" })
-                                                    ]
-                                                }),
-                                                new Label({ text: "Sensitive Data Types (if applicable)", design: "Bold" }).addStyleClass("sapUiSmallMarginTop"),
+                                                createLabelWithInfo("Data Processing", "Select whether the component processes data outside SAP-owned or SAP-rented systems.", true),
+                                                new VBox({
+                                                    items: [oRadioYes, oRadioNo]
+                                                }).addStyleClass("sapUiSmallMarginTop"),
+                                                oSensitiveTypesBox
+                                            ]
+                                        }).addStyleClass("sapUiSmallMargin")
+                                    ]
+                                }).addStyleClass("sapUiMediumMarginBottom sectionPanel"),
+                                
+                                // Section 4: Deployment
+                                new Panel({
+                                    headerText: "Deployment Environment",
+                                    expandable: false,
+                                    content: [
+                                        new VBox({
+                                            items: [
+                                                createLabelWithInfo("Deployment Location", "Select at least one deployment location.", true),
                                                 new VBox({
                                                     items: [
-                                                        new CheckBox({ text: "Personal Identifiable Information (PII)" }),
-                                                        new CheckBox({ text: "SAP Confidential Data" }),
-                                                        new CheckBox({ text: "Customer Data" }),
-                                                        new CheckBox({ text: "Partner Data" }),
-                                                        new CheckBox({ text: "None of the above" })
+                                                        oDeployLaptop,
+                                                        oDeployMobile,
+                                                        oDeployDataCenter,
+                                                        oDeployProdServer
                                                     ]
-                                                })
+                                                }).addStyleClass("sapUiSmallMarginTop"),
+                                                oDeploymentError
                                             ]
                                         }).addStyleClass("sapUiSmallMargin")
                                     ]
-                                }).addStyleClass("sapUiMediumMarginBottom"),
-                                
-                                // Section 4
-                                new Panel({
-                                    headerText: "Section 4: Deployment Environment",
-                                    content: [
-                                        new VBox({
-                                            items: [
-                                                new Label({ text: "Where will this be deployed? *", design: "Bold" }),
-                                                new Text({ text: "Select at least one:" }).addStyleClass("sapUiTinyMarginBottom"),
-                                                new VBox({
-                                                    items: [
-                                                        new CheckBox({ text: "Developer Laptop / Workstation" }),
-                                                        new CheckBox({ text: "Mobile Device" }),
-                                                        new CheckBox({ text: "Data Center / Private Cloud" }),
-                                                        new CheckBox({ text: "Production Server / Public Cloud" })
-                                                    ]
-                                                })
-                                            ]
-                                        }).addStyleClass("sapUiSmallMargin")
-                                    ]
-                                }).addStyleClass("sapUiMediumMarginBottom"),
+                                }).addStyleClass("sapUiMediumMarginBottom sectionPanel"),
                                 
                                 // Submit Button
                                 new HBox({
                                     justifyContent: "End",
-                                    items: [
-                                        new Button({
-                                            text: "Submit for Review",
-                                            type: "Emphasized",
-                                            press: function() {
-                                                sap.m.MessageToast.show("Form submitted!");
-                                            }
-                                        })
-                                    ]
-                                }).addStyleClass("sapUiMediumMarginTop")
+                                    items: [oSubmitButton]
+                                }).addStyleClass("sapUiMediumMarginTop sapUiMediumMarginBottom")
                             ]
-                        }).addStyleClass("sapUiMediumMargin")
+                        }).addStyleClass("sapUiMediumMargin formContainer")
                     ]
                 });
                 
@@ -190,9 +694,70 @@
             height: 100%;
             margin: 0;
             padding: 0;
+            background-color: #f5f6f7;
         }
         #content {
             height: 100%;
+        }
+        .formContainer {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        /* Section Panels */
+        .sectionPanel {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .sectionPanel .sapMPanelHdr {
+            background-color: #0a6ed1;
+            color: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 1rem 1.25rem;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        /* Label with info icon */
+        .labelWithInfo {
+            margin-top: 1rem;
+            margin-bottom: 0.25rem;
+        }
+        .infoIcon {
+            cursor: help;
+            opacity: 0.85;
+            transition: opacity 0.2s;
+        }
+        .infoIcon:hover {
+            opacity: 1;
+        }
+        
+        /* Info icon styling */
+        .infoIcon {
+            cursor: help;
+            opacity: 0.8;
+        }
+        .infoIcon:hover {
+            opacity: 1;
+        }
+        
+        /* Character counter */
+        .charCounter {
+            color: #6a6d70;
+            font-size: 0.85rem;
+            text-align: right;
+            margin-top: 0.25rem;
+        }
+        
+        /* Input fields */
+        .sapMInput, .sapMTextArea {
+            margin-top: 0.25rem;
+        }
+        
+        /* Checkboxes and radio buttons */
+        .sapMCb, .sapMRb {
+            margin-top: 0.5rem;
         }
     </style>
 </head>
